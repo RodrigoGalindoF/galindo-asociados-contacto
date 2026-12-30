@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Guardar contacto · Galindo &amp; Asociados</title>
+<style>
+body{margin:0;background:#eff4f6;color:#092438;display:grid;place-items:center;min-height:100svh;font:16px/1.5 system-ui,sans-serif}
+main{width:min(85vw,420px);background:white;border-radius:16px;overflow:hidden;box-shadow:0 12px 50px #0924380d}
+header{background:#092438;color:white;padding:24px 28px;font:22px Georgia,serif}
+section{padding:28px}
+h1{font:normal 28px/1.2 Georgia,serif;margin:0}
+p{margin:8px 0 22px;color:#405a6d}
+a{display:block;background:#092438;color:white;text-decoration:none;border-radius:9px;padding:12px;text-align:center;font-weight:600}
+small{display:block;margin-top:14px;color:#405a6d}
+[hidden]{display:none}
+</style>
+<main>
+<header>Galindo &amp; Asociados</header>
+<section>
+<h1 id="name">Guardar contacto</h1>
+<p id="role">Abre el enlace completo desde la firma del correo.</p>
+<a id="save" hidden>Guardar contacto</a>
+<small hidden>Abre el archivo .vcf para agregar el contacto a tu agenda.</small>
+</section>
+</main>
+<script>
+function loadCard() {
+  const token = location.hash.slice(1);
+  if (!/^[A-Za-z0-9_-]{50,2500}$/.test(token)) return;
+  try {
+    const raw = atob(token.replaceAll('-', '+').replaceAll('_', '/'));
+    const bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
+    const card = new TextDecoder('utf-8', {fatal:true}).decode(bytes);
+    const lines = card.trim().split('\r\n');
+    if (lines[0] !== 'BEGIN:VCARD' || lines[1] !== 'VERSION:3.0' || lines.at(-1) !== 'END:VCARD') return;
+    const allowed = /^(N|FN|TITLE|ORG|NOTE|TEL;TYPE=(HOME|WORK),VOICE|EMAIL;TYPE=(HOME|WORK),INTERNET):[^\r\n]+$/;
+    if (!lines.slice(2,-1).every(line => allowed.test(line))) return;
+    const name = lines.find(line => line.startsWith('FN:')).slice(3);
+    const role = lines.find(line => line.startsWith('TITLE:')).slice(6);
+    const save = document.querySelector('#save');
+    save.download = name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-')+'.vcf';
+    save.href = URL.createObjectURL(new Blob([bytes],{type:'text/vcard;charset=utf-8'}));
+    document.querySelector('#name').textContent = name;
+    document.querySelector('#role').textContent = role;
+    save.hidden = false;
+    document.querySelector('small').hidden = false;
+  } catch { return; }
+}
+loadCard();
+</script>
+</html>
